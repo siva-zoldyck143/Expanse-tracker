@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Smart Expense &amp; Split Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            slatebg: '#0f172a',
+            cardbg: '#1e293b',
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="app-shell mx-auto flex min-h-dvh w-full max-w-[450px] flex-col bg-[#0f172a] sm:my-4 sm:min-h-[calc(100dvh-2rem)] sm:rounded-[28px] sm:border sm:border-slate-800/80 sm:shadow-2xl sm:shadow-indigo-950/40 overflow-hidden relative">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-20 glass-header px-5 pt-4 pb-3 flex items-center justify-between border-b border-slate-800/70">
+      <div class="flex items-center gap-2.5">
+        <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-white leading-tight">SplitSpend</h1>
+          <p class="text-[11px] font-medium text-slate-400" id="current-month-label">Monthly Tracker</p>
+        </div>
+      </div>
+      <button
+        id="reset-demo-btn"
+        type="button"
+        title="Reset to sample data"
+        class="text-xs font-medium text-slate-400 hover:text-emerald-400 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        Reset
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4 no-scrollbar">
+
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="tab-panel space-y-4" aria-label="Dashboard">
+
+        <!-- Summary & Budget Card -->
+        <div class="summary-gradient glass-card rounded-2xl p-5 border border-indigo-500/20 shadow-lg relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
+          <div class="absolute -left-8 -bottom-8 w-32 h-32 rounded-full bg-indigo-500/10 blur-2xl pointer-events-none"></div>
+
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-300/80">Total Spent This Month</p>
+              <p id="total-spent-display" class="mt-1 text-3xl font-extrabold tracking-tight text-white">₹0</p>
+            </div>
+            <button
+              id="edit-budget-btn"
+              type="button"
+              class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-900/60 hover:bg-slate-900/90 text-emerald-300 border border-emerald-500/30 transition-colors flex items-center gap-1"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+              Edit Budget
+            </button>
+          </div>
+
+          <!-- Inline Budget Editor (Hidden by default) -->
+          <form id="budget-edit-form" class="hidden mt-3 flex items-center gap-2 bg-slate-900/70 p-2 rounded-xl border border-slate-700/80">
+            <label for="budget-input" class="sr-only">Monthly Budget in Rupees</label>
+            <span class="text-sm font-bold text-emerald-400 pl-1.5">₹</span>
+            <input
+              id="budget-input"
+              type="number"
+              min="100"
+              step="50"
+              required
+              class="w-full bg-transparent text-sm font-semibold text-white placeholder-slate-500 focus:outline-none"
+              placeholder="Enter monthly budget"
+            />
+            <button
+              type="submit"
+              class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors"
+            >
+              Save
+            </button>
+            <button
+              id="cancel-budget-btn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors"
+            >
+              Cancel
+            </button>
+          </form>
+
+          <!-- Budget Progress Bar -->
+          <div class="mt-4 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-300 font-medium">
+                Budget: <strong id="budget-limit-display" class="text-white">₹5,000</strong>
+              </span>
+              <span id="budget-remaining-label" class="font-semibold text-emerald-300">₹5,000 left</span>
+            </div>
+            <div class="h-2.5 w-full rounded-full bg-slate-900/80 overflow-hidden border border-slate-700/50">
+              <div
+                id="budget-progress-bar"
+                class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-indigo-500 transition-all duration-500 ease-out"
+                style="width: 0%"
+              ></div>
+            </div>
+            <div class="flex justify-between items-center text-[11px] text-slate-400">
+              <span id="budget-percent-label">0% used</span>
+              <button id="clear-expenses-btn" type="button" class="hover:text-rose-400 transition-colors underline underline-offset-2">
+                Clear all expenses
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spending Breakdown Chart Card -->
+        <div class="bg-[#1e293b] glass-card rounded-2xl p-4 border border-slate-700/60 shadow-md">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-white tracking-tight">Spending by Category</h2>
+            <span id="expense-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              0 items
+            </span>
+          </div>
+
+          <div id="chart-wrapper" class="relative h-52 flex items-center justify-center">
+            <canvas id="spending-chart" aria-label="Category spending chart"></canvas>
+            <div id="chart-center-label" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="text-[11px] font-medium text-slate-400">Total</span>
+              <span id="chart-center-amount" class="text-base font-extrabold text-white">₹0</span>
+            </div>
+            <div id="chart-empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <div class="w-11 h-11 rounded-full bg-slate-800 flex items-center justify-center mb-2 text-slate-400">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                </svg>
+              </div>
+              <p class="text-xs font-medium text-slate-400">No expenses logged yet. Add one below!</p>
+            </div>
+          </div>
+
+          <!-- Category Legend Pills -->
+          <div id="category-legend" class="mt-3 grid grid-cols-2 gap-2 text-xs"></div>
+        </div>
+
+        <!-- Quick Add Expense Form -->
+        <div class="bg-[#1e293b] glass-card rounded-2xl p-4 border border-slate-700/60 shadow-md">
+          <h2 class="text-sm font-bold text-white tracking-tight mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Quick Add Expense
+          </h2>
+          <form id="add-expense-form" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="expense-amount" class="block text-[11px] font-semibold text-slate-400 mb-1">Amount (₹)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-emerald-400">₹</span>
+                  <input
+                    id="expense-amount"
+                    type="number"
+                    min="1"
+                    step="any"
+                    required
+                    placeholder="120"
+                    class="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 pl-7 pr-3 py-2.5 text-sm font-semibold text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none transition"
+                  />
+                </div>
+              </div>
+              <div>
+                <label for="expense-category" class="block text-[11px] font-semibold text-slate-400 mb-1">Category</label>
+                <select
+                  id="expense-category"
+                  class="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 px-3 py-2.5 text-sm font-medium text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none transition"
+                >
+                  <option value="Food">Food</option>
+                  <option value="Travel">Travel</option>
+                  <option value="Recharge/Bills">Recharge/Bills</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="expense-title" class="block text-[11px] font-semibold text-slate-400 mb-1">Title / Note</label>
+              <input
+                id="expense-title"
+                type="text"
+                maxlength="60"
+                required
+                placeholder="e.g., Canteen Lunch"
+                class="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none transition"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-500 hover:from-emerald-400 hover:to-indigo-400 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add Expense
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: SPLIT BILL ==================== -->
+      <section id="tab-split" class="tab-panel hidden space-y-4" aria-label="Split Bill Calculator">
+
+        <div class="bg-[#1e293b] glass-card rounded-2xl p-5 border border-slate-700/60 shadow-md space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-white tracking-tight">Split Bill Calculator</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Split dinner, cab rides, or outings fairly in seconds.</p>
+          </div>
+
+          <!-- Total Bill Input -->
+          <div>
+            <label for="split-total-bill" class="block text-xs font-semibold text-slate-300 mb-1.5">Total Bill Amount (₹)</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-emerald-400">₹</span>
+              <input
+                id="split-total-bill"
+                type="number"
+                min="0"
+                step="any"
+                value="600"
+                placeholder="0"
+                class="w-full rounded-xl bg-slate-900/90 border border-slate-700 pl-9 pr-4 py-3 text-xl font-extrabold text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none transition"
+              />
+            </div>
+          </div>
+
+          <!-- Number of Friends Stepper -->
+          <div class="flex items-center justify-between bg-slate-900/70 rounded-xl p-3 border border-slate-700/70">
+            <div>
+              <p class="text-xs font-semibold text-slate-200">Number of Friends</p>
+              <p class="text-[11px] text-slate-400">Minimum 2 people</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <button
+                id="friends-minus-btn"
+                type="button"
+                aria-label="Decrease number of friends"
+                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-bold text-lg flex items-center justify-center border border-slate-700 transition disabled:opacity-40"
+              >
+                −
+              </button>
+              <span id="friends-count-display" class="w-7 text-center text-lg font-extrabold text-white">3</span>
+              <button
+                id="friends-plus-btn"
+                type="button"
+                aria-label="Increase number of friends"
+                class="w-9 h-9 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 active:scale-95 text-indigo-300 font-bold text-lg flex items-center justify-center border border-indigo-500/40 transition"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <!-- Tip / Tax Percentage Toggle -->
+          <div>
+            <p class="text-xs font-semibold text-slate-300 mb-2">Tip / Tax (Optional)</p>
+            <div class="grid grid-cols-3 gap-2" role="group" aria-label="Tip percentage options">
+              <button type="button" data-tip="0" class="tip-btn active py-2 rounded-xl text-xs font-bold border transition">
+                0%
+              </button>
+              <button type="button" data-tip="5" class="tip-btn py-2 rounded-xl text-xs font-bold border transition">
+                5%
+              </button>
+              <button type="button" data-tip="10" class="tip-btn py-2 rounded-xl text-xs font-bold border transition">
+                10%
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Note & Category for Logging -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="split-note-input" class="block text-[11px] font-semibold text-slate-400 mb-1">Bill Note (Optional)</label>
+              <input
+                id="split-note-input"
+                type="text"
+                maxlength="40"
+                placeholder="e.g., Group Dinner"
+                class="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="split-category-select" class="block text-[11px] font-semibold text-slate-400 mb-1">Log As Category</label>
+              <select
+                id="split-category-select"
+                class="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 px-2.5 py-2 text-xs font-medium text-white focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="Food">Food</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Calculation Card -->
+        <div class="summary-gradient glass-card rounded-2xl p-5 border border-emerald-500/30 shadow-lg space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-emerald-300/90">Per Person Share (₹)</p>
+              <p id="per-person-display" class="mt-1 text-4xl font-extrabold tracking-tight text-white">₹200</p>
+            </div>
+            <div class="text-right space-y-0.5">
+              <p class="text-[11px] text-slate-400">Final Total</p>
+              <p id="split-final-total" class="text-sm font-bold text-slate-200">₹600</p>
+              <p id="split-tip-badge" class="text-[11px] font-medium text-indigo-300">No tip added</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5 pt-1">
+            <button
+              id="log-my-share-btn"
+              type="button"
+              class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Log My Share to Expenses
+            </button>
+
+            <button
+              id="copy-split-btn"
+              type="button"
+              class="w-full py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.99] text-indigo-300 border border-indigo-500/30 font-semibold text-sm transition-all flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Copy Split Summary
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: HISTORY ==================== -->
+      <section id="tab-history" class="tab-panel hidden space-y-4" aria-label="Expense History">
+
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h2 class="text-base font-bold text-white tracking-tight">Expense History</h2>
+            <p id="history-summary-subtitle" class="text-xs text-slate-400">Showing all expenses</p>
+          </div>
+          <span id="history-filtered-total" class="text-sm font-extrabold text-emerald-400">₹0</span>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="history-filter-pills" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" role="tablist" aria-label="Filter expenses by category">
+          <button type="button" data-filter="All" class="filter-pill active shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">All</button>
+          <button type="button" data-filter="Food" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">Food</button>
+          <button type="button" data-filter="Travel" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">Travel</button>
+          <button type="button" data-filter="Recharge/Bills" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">Recharge/Bills</button>
+          <button type="button" data-filter="Entertainment" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">Entertainment</button>
+          <button type="button" data-filter="Other" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">Other</button>
+        </div>
+
+        <!-- Expense List -->
+        <ul id="history-list" class="space-y-2.5"></ul>
+
+        <!-- Empty History State -->
+        <div id="history-empty-state" class="hidden bg-[#1e293b] glass-card rounded-2xl p-8 border border-slate-700/60 text-center space-y-2">
+          <div class="w-12 h-12 rounded-full bg-slate-800 mx-auto flex items-center justify-center text-slate-400">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-200">No expenses found</p>
+          <p class="text-xs text-slate-400">Try selecting another filter or add a new expense from the Dashboard.</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div
+      id="toast-banner"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-40 opacity-0 translate-y-2 transition-all duration-300 max-w-[380px] w-[calc(100%-2rem)]"
+    >
+      <div class="bg-slate-900/95 backdrop-blur-md border border-emerald-500/40 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2 justify-center">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="toast-message">Saved!</span>
+      </div>
+    </div>
+
+    <!-- Sticky Bottom Navigation Bar -->
+    <nav class="sticky bottom-0 z-30 glass-nav border-t border-slate-800/80 px-3 py-2 grid grid-cols-3 gap-1" aria-label="Main Navigation">
+      <button
+        type="button"
+        data-tab="dashboard"
+        class="nav-tab active flex flex-col items-center justify-center py-1.5 rounded-xl transition-all"
+      >
+        <svg class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="text-[11px] font-semibold">Dashboard</span>
+      </button>
+
+      <button
+        type="button"
+        data-tab="split"
+        class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl transition-all"
+      >
+        <svg class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Split Bill</span>
+      </button>
+
+      <button
+        type="button"
+        data-tab="history"
+        class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl transition-all"
+      >
+        <svg class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[11px] font-semibold">History</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

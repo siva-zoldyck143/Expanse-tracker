@@ -1,0 +1,145 @@
+/* Custom styles, glassmorphism, mobile viewport polish, and smooth transitions */
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  min-height: 100dvh;
+  background-color: #020617;
+  overscroll-behavior-y: contain;
+}
+
+/* Hide scrollbars cleanly while keeping scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Glassmorphism surfaces */
+.glass-header {
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.glass-nav {
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.glass-card {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.summary-gradient {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.96) 0%, rgba(30, 58, 138, 0.42) 55%, rgba(6, 78, 59, 0.45) 100%);
+}
+
+/* Smooth tab fade-slide entrance */
+.tab-panel {
+  animation: tabFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tabFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Expense item entrance */
+.expense-item {
+  animation: itemSlideIn 0.22s ease-out;
+}
+
+@keyframes itemSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Bottom Navigation Tab States */
+.nav-tab {
+  color: #94a3b8;
+}
+
+.nav-tab:hover {
+  color: #e2e8f0;
+}
+
+.nav-tab.active {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+/* Tip toggle buttons */
+.tip-btn {
+  background: rgba(15, 23, 42, 0.75);
+  border-color: rgba(51, 65, 85, 0.8);
+  color: #cbd5e1;
+}
+
+.tip-btn:hover {
+  border-color: rgba(99, 102, 241, 0.6);
+  color: #ffffff;
+}
+
+.tip-btn.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(99, 102, 241, 0.25));
+  border-color: #34d399;
+  color: #6ee7b7;
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.25);
+}
+
+/* History filter pills */
+.filter-pill {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(51, 65, 85, 0.8);
+  color: #94a3b8;
+}
+
+.filter-pill:hover {
+  color: #f8fafc;
+  border-color: rgba(100, 116, 139, 0.9);
+}
+
+.filter-pill.active {
+  background: rgba(99, 102, 241, 0.22);
+  border-color: #818cf8;
+  color: #e0e7ff;
+}
+
+/* Toast active state */
+#toast-banner.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Remove number input spinners cleanly */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='number'] {
+  -moz-appearance: textfield;
+}
